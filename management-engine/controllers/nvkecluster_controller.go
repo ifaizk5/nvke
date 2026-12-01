@@ -436,7 +436,8 @@ func (r *NVKEClusterReconciler) resolveClusterRelease(ctx context.Context, clust
 
 	// Resolve the latest eligible release from the sorted list of k8s versions.
 	// The running release is returned before lifecycle checks, so its deprecation is reported but does not block.
-	var firstDeprecated string
+	var deprecated []string
+	skippedOther := false
 	for _, channelVersion := range channelVersions {
 		for _, candidate := range channel.Spec.Releases[channelVersion] {
 			var release internalv1.ClusterRelease
@@ -448,36 +449,38 @@ func (r *NVKEClusterReconciler) resolveClusterRelease(ctx context.Context, clust
 					return &release, nil
 				}
 				if time.Since(release.CreationTimestamp.Time) < candidate.MinimumUpgradeAge.Duration {
+					skippedOther = true
 					continue
 				}
 			}
 			if release.Spec.Lifecycle.Deprecated {
-				if firstDeprecated == "" {
-					firstDeprecated = release.Name
+				if !slices.Contains(deprecated, release.Name) {
+					deprecated = append(deprecated, release.Name)
 				}
 				continue
 			}
 			if release.Spec.Lifecycle.Hidden {
+				skippedOther = true
 				continue
 			}
 			return &release, nil
 		}
 	}
-	if firstDeprecated != "" {
+	if len(deprecated) > 0 && !skippedOther {
 		return nil, &releaseDeprecatedError{
-			Channel: channel.Name, Version: selection.Version, Release: firstDeprecated, Current: cluster.Status.CurrentRelease,
+			Channel: channel.Name, Version: selection.Version, Releases: deprecated, Current: cluster.Status.CurrentRelease,
 		}
 	}
 	return nil, fmt.Errorf("channel %q has no valid releases for version %q", channel.Name, selection.Version)
 }
 
-// releaseDeprecatedError identifies a selection that resolves only to deprecated releases.
-// Release is the first deprecated alternative in preference order.
+// releaseDeprecatedError identifies a selection whose every alternative is deprecated.
+// Releases lists those alternatives in preference order.
 type releaseDeprecatedError struct {
-	Channel string
-	Version string
-	Release string
-	Current *internalv1.ReleaseReference
+	Channel  string
+	Version  string
+	Releases []string
+	Current  *internalv1.ReleaseReference
 }
 
 func (e *releaseDeprecatedError) Error() string {
@@ -486,7 +489,15 @@ func (e *releaseDeprecatedError) Error() string {
 	if e.Version != "" {
 		fmt.Fprintf(&message, " version %q", e.Version)
 	}
-	fmt.Fprintf(&message, " resolves only to deprecated ClusterRelease %q", e.Release)
+	if len(e.Releases) == 1 {
+		fmt.Fprintf(&message, " resolves only to deprecated ClusterRelease %q", e.Releases[0])
+	} else {
+		quoted := make([]string, len(e.Releases))
+		for i, name := range e.Releases {
+			quoted[i] = strconv.Quote(name)
+		}
+		fmt.Fprintf(&message, " resolves only to deprecated ClusterReleases %s", strings.Join(quoted, ", "))
+	}
 	if e.Current != nil {
 		fmt.Fprintf(&message, "; the control plane is still running ClusterRelease %q", e.Current.Name)
 	}
