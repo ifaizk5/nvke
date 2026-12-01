@@ -453,14 +453,14 @@ func (r *NVKEClusterReconciler) resolveClusterRelease(ctx context.Context, clust
 					continue
 				}
 			}
+			if release.Spec.Lifecycle.Hidden {
+				skippedOther = true
+				continue
+			}
 			if release.Spec.Lifecycle.Deprecated {
 				if !slices.Contains(deprecated, release.Name) {
 					deprecated = append(deprecated, release.Name)
 				}
-				continue
-			}
-			if release.Spec.Lifecycle.Hidden {
-				skippedOther = true
 				continue
 			}
 			return &release, nil
