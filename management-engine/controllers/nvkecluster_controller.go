@@ -197,7 +197,7 @@ func (r *NVKEClusterReconciler) reconcileCluster(ctx context.Context, cluster *i
 	}
 	if err != nil {
 		reason := internalv1.ReconcileFailedReason
-		if deprecatedErr := (*releaseDeprecatedError)(nil); errors.As(err, &deprecatedErr) {
+		if _, ok := errors.AsType[*releaseDeprecatedError](err); ok {
 			reason = internalv1.ReleaseDeprecatedReason
 		}
 		conditions.Set(cluster, metav1.Condition{
