@@ -435,7 +435,7 @@ func (r *NVKEClusterReconciler) resolveClusterRelease(ctx context.Context, clust
 	})
 
 	// Resolve the latest eligible release from the sorted list of k8s versions.
-	// The running release is kept before lifecycle filtering, so deprecating it only reports.
+	// The running release is returned before lifecycle checks, so its deprecation is reported but does not block.
 	var firstDeprecated string
 	for _, channelVersion := range channelVersions {
 		for _, candidate := range channel.Spec.Releases[channelVersion] {
@@ -471,7 +471,7 @@ func (r *NVKEClusterReconciler) resolveClusterRelease(ctx context.Context, clust
 	return nil, fmt.Errorf("channel %q has no valid releases for version %q", channel.Name, selection.Version)
 }
 
-// releaseDeprecatedError refuses a selection that resolves only to deprecated releases.
+// releaseDeprecatedError identifies a selection that resolves only to deprecated releases.
 // Release is the first deprecated alternative in preference order.
 type releaseDeprecatedError struct {
 	Channel string
