@@ -484,25 +484,23 @@ type releaseDeprecatedError struct {
 }
 
 func (e *releaseDeprecatedError) Error() string {
-	var message strings.Builder
-	fmt.Fprintf(&message, "channel %q", e.Channel)
+	message := fmt.Sprintf("channel %q", e.Channel)
 	if e.Version != "" {
-		fmt.Fprintf(&message, " version %q", e.Version)
+		message += fmt.Sprintf(" version %q", e.Version)
 	}
 	if len(e.Releases) == 1 {
-		fmt.Fprintf(&message, " resolves only to deprecated ClusterRelease %q", e.Releases[0])
+		message += fmt.Sprintf(" resolves only to deprecated ClusterRelease %q", e.Releases[0])
 	} else {
 		quoted := make([]string, len(e.Releases))
 		for i, name := range e.Releases {
 			quoted[i] = strconv.Quote(name)
 		}
-		fmt.Fprintf(&message, " resolves only to deprecated ClusterReleases %s", strings.Join(quoted, ", "))
+		message += " resolves only to deprecated ClusterReleases " + strings.Join(quoted, ", ")
 	}
 	if e.Current != nil {
-		fmt.Fprintf(&message, "; the control plane is still running ClusterRelease %q", e.Current.Name)
+		message += fmt.Sprintf("; the control plane is still running ClusterRelease %q", e.Current.Name)
 	}
-	message.WriteString("; select a supported version")
-	return message.String()
+	return message + "; select a supported version"
 }
 
 func setReleaseSupportedCondition(cluster *internalv1.NVKECluster, release *internalv1.ClusterRelease, now time.Time) {
@@ -528,17 +526,15 @@ func setReleaseSupportedCondition(cluster *internalv1.NVKECluster, release *inte
 }
 
 func deprecatedReleaseMessage(selection internalv1.ReleaseChannelReference, release string, deadline *metav1.Time) string {
-	var message strings.Builder
-	fmt.Fprintf(&message, "Selected ClusterRelease %q in channel %q", release, selection.Name)
+	message := fmt.Sprintf("Selected ClusterRelease %q in channel %q", release, selection.Name)
 	if selection.Version != "" {
-		fmt.Fprintf(&message, " version %q", selection.Version)
+		message += fmt.Sprintf(" version %q", selection.Version)
 	}
-	message.WriteString(" is deprecated")
+	message += " is deprecated"
 	if deadline != nil {
-		fmt.Fprintf(&message, " and supported until %s", deadline.UTC().Format(time.RFC3339))
+		message += " and supported until " + deadline.UTC().Format(time.RFC3339)
 	}
-	message.WriteString("; select a supported release")
-	return message.String()
+	return message + "; select a supported release"
 }
 
 func clusterReleaseKubernetesVersion(release *internalv1.ClusterRelease) (*version.Version, error) {
