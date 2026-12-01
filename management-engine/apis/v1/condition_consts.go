@@ -34,6 +34,5 @@ const (
 	ReleaseSupportedCondition = "ReleaseSupported"
 	ReleaseSupportedReason    = "ReleaseSupported"
 	SupportExpiredReason      = "SupportExpired"
-	// ReleaseDeprecatedReason blocks a new selection on ClusterReconciled and only reports on ReleaseSupported.
-	ReleaseDeprecatedReason = "ReleaseDeprecated"
+	ReleaseDeprecatedReason   = "ReleaseDeprecated"
 )
